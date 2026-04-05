@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Agentic Search — CIIR Challenge</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #1a222d;
+      --border: #2d3a4d;
+      --text: #e8eef5;
+      --muted: #8b9cb3;
+      --accent: #5eead4;
+      --accent-dim: #2dd4bf33;
+      --error: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "DM Sans", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+    }
+    header { margin-bottom: 2rem; }
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0 0 0.5rem;
+    }
+    .sub {
+      color: var(--muted);
+      font-size: 0.95rem;
+      max-width: 42rem;
+    }
+    form {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.5rem;
+    }
+    input[type="text"] {
+      flex: 1 1 240px;
+      padding: 0.75rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 1rem;
+    }
+    input:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    button {
+      padding: 0.75rem 1.25rem;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #0f1419;
+      font-weight: 600;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .status {
+      font-size: 0.875rem;
+      color: var(--muted);
+      min-height: 1.25rem;
+      margin-bottom: 1rem;
+    }
+    .status.err { color: var(--error); }
+    .err-pre {
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 0.8rem;
+      color: var(--error);
+      padding: 1rem;
+      background: #141c26;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      max-height: 45vh;
+      overflow-y: auto;
+      margin-top: 0.75rem;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .sources {
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.65;
+      max-height: 18rem;
+      overflow-y: auto;
+      word-break: break-word;
+    }
+    .sources a { color: var(--accent); }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 0.65rem 1rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: capitalize;
+      background: #141c26;
+    }
+    tr:last-child td { border-bottom: none; }
+    .cell-btn {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font: inherit;
+      padding: 0;
+      cursor: pointer;
+      border-radius: 6px;
+    }
+    .cell-btn:hover { background: var(--accent-dim); }
+    .cell-empty { color: var(--muted); }
+    dialog {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      color: var(--text);
+      max-width: min(560px, 92vw);
+      padding: 0;
+    }
+    dialog::backdrop { background: rgba(0,0,0,0.65); }
+    .dlg-inner { padding: 1.25rem 1.5rem; }
+    .dlg-inner h3 { margin: 0 0 0.75rem; font-size: 1rem; }
+    .evidence {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.8rem;
+      background: #141c26;
+      padding: 0.75rem;
+      border-radius: 8px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      border: 1px solid var(--border);
+    }
+    .dlg-meta { margin-top: 1rem; font-size: 0.8rem; }
+    .dlg-meta a { color: var(--accent); word-break: break-all; }
+    .close-row { margin-top: 1rem; text-align: right; }
+    .notes {
+      padding: 1rem 1.25rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+    .json-out {
+      margin-top: 2rem;
+    }
+    .json-out summary {
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    pre {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.75rem;
+      overflow: auto;
+      max-height: 320px;
+      padding: 1rem;
+      background: #141c26;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Agentic Search</h1>
+      <p class="sub">
+        Topic in → web search → page scrape → LLM extraction. Click any cell to see the supporting quote and source URL.
+      </p>
+    </header>
+    <form id="f">
+      <input type="text" id="q" placeholder="e.g. open source vector databases, top ramen in Tokyo" autocomplete="off" />
+      <button type="submit" id="go">Search</button>
+    </form>
+    <p class="status" id="status"></p>
+    <div id="out"></div>
+  </div>
+  <dialog id="dlg">
+    <div class="dlg-inner">
+      <h3 id="dlg-col"></h3>
+      <p id="dlg-val" style="margin:0 0 0.75rem;font-weight:600;"></p>
+      <div class="evidence" id="dlg-ev"></div>
+      <div class="dlg-meta">
+        <strong>Source</strong><br />
+        <a id="dlg-url" href="#" target="_blank" rel="noopener"></a>
+      </div>
+      <div class="close-row"><button type="button" id="dlg-close" class="cell-btn" style="width:auto;padding:0.5rem 1rem;background:var(--border);color:var(--text);">Close</button></div>
+    </div>
+  </dialog>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const statusEl = $("status");
+    const outEl = $("out");
+    const dlg = $("dlg");
+
+    function setStatus(msg, isErr) {
+      statusEl.textContent = msg || "";
+      statusEl.className = "status" + (isErr ? " err" : "");
+    }
+
+    $("dlg-close").onclick = () => dlg.close();
+
+    function showProv(col, cell) {
+      $("dlg-col").textContent = col.replace(/_/g, " ");
+      $("dlg-val").textContent = cell.value || "(empty)";
+      $("dlg-ev").textContent = cell.evidence || "—";
+      const a = $("dlg-url");
+      a.href = cell.source_url;
+      a.textContent = cell.source_url;
+      dlg.showModal();
+    }
+
+    function render(data) {
+      const cols = data.columns || [];
+      const rows = data.rows || [];
+      const src = data.sources_considered || [];
+
+      let html = '<div class="panel">';
+      html += '<div class="sources"><strong>Sources considered</strong> (' + src.length + ") — ";
+      html += src.map((s) => `<a href="${escapeAttr(s.url)}" target="_blank" rel="noopener">${escapeHtml(s.title || s.url)}</a>`).join(" · ");
+      html += "</div>";
+
+      html += "<table><thead><tr>";
+      cols.forEach((c) => { html += `<th>${escapeHtml(c.replace(/_/g, " "))}</th>`; });
+      html += "</tr></thead><tbody>";
+
+      rows.forEach((row, ri) => {
+        html += `<tr data-ri="${ri}">`;
+        cols.forEach((c, ci) => {
+          const cell = row.cells && row.cells[c];
+          if (!cell) {
+            html += '<td class="cell-empty">—</td>';
+            return;
+          }
+          html += `<td><button type="button" class="cell-btn" data-ri="${ri}" data-ci="${ci}">`;
+          html += escapeHtml(cell.value || "—");
+          html += "</button></td>";
+        });
+        html += "</tr>";
+      });
+      html += "</tbody></table>";
+
+      if (data.notes) {
+        html += `<div class="notes"><strong>Notes</strong> — ${escapeHtml(data.notes)}</div>`;
+      }
+      html += "</div>";
+
+      html += '<div class="json-out"><details><summary>Raw JSON response</summary><pre id="rawjson"></pre></details></div>';
+      outEl.innerHTML = html;
+      outEl.querySelector("#rawjson").textContent = JSON.stringify(data, null, 2);
+
+      outEl.querySelectorAll(".cell-btn[data-ci]").forEach((btn) => {
+        btn.onclick = () => {
+          const ri = +btn.getAttribute("data-ri");
+          const ci = +btn.getAttribute("data-ci");
+          const col = cols[ci];
+          const cell = rows[ri].cells[col];
+          showProv(col, cell);
+        };
+      });
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+    function escapeAttr(s) {
+      return escapeHtml(s).replace(/'/g, "&#39;");
+    }
+
+    function apiDetail(data) {
+      const d = data && data.detail;
+      if (d == null) return "";
+      if (typeof d === "string") return d;
+      if (Array.isArray(d)) {
+        return d.map((x) => (x && typeof x === "object" && x.msg ? x.msg : JSON.stringify(x))).join(" ");
+      }
+      return String(d);
+    }
+
+    $("f").onsubmit = async (e) => {
+      e.preventDefault();
+      const q = $("q").value.trim();
+      if (!q) return;
+      $("go").disabled = true;
+      outEl.innerHTML = "";
+      setStatus("Searching and extracting… this can take 30–90s.");
+      try {
+        const r = await fetch("/api/search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: q, max_results: 10 }),
+        });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          const msg = apiDetail(data) || r.statusText || "Request failed";
+          setStatus(`Request failed (${r.status})`, true);
+          outEl.innerHTML = '<pre class="err-pre">' + escapeHtml(msg) + "</pre>";
+          return;
+        }
+        setStatus(`Done — ${data.rows?.length || 0} entities, ${data.columns?.length || 0} columns.`);
+        render(data);
+      } catch (err) {
+        setStatus(String(err), true);
+      } finally {
+        $("go").disabled = false;
+      }
+    };
+  </script>
+</body>
+</html>
